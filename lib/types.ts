@@ -1,86 +1,86 @@
 // === Data Entities ===
 
 /**
- * 一条以 URL 为唯一键的页面访问记录。
- * 同一 URL 的多次访问被聚合到一条记录中。
+ * A page visit record with URL as the unique key.
+ * Multiple visits to the same URL are aggregated into one record.
  */
 export interface PageRecord {
-  /** 唯一标识符，格式：pr_<ts36>_<rand> */
+  /** Unique identifier, format: pr_<ts36>_<rand> */
   id: string;
-  /** 页面 URL（建立唯一索引） */
+  /** Page URL (indexed uniquely) */
   url: string;
-  /** 页面标题（取最近一次访问时的 tab.title） */
+  /** Page title (from the most recent visit's tab.title) */
   title: string;
-  /** 网站域名，如 "x.com"。冗余存储，用于按站点分组查询 */
+  /** Website domain, e.g., "x.com". Redundant storage for site-based grouping queries */
   domain: string;
-  /** 首次访问时间（Unix 毫秒时间戳） */
+  /** First visit time (Unix timestamp in milliseconds) */
   firstSeenAt: number;
-  /** 最近一次访问时间（Unix 毫秒时间戳） */
+  /** Most recent visit time (Unix timestamp in milliseconds) */
   lastSeenAt: number;
-  /** 累计访问次数 */
+  /** Total visit count */
   visitCount: number;
 }
 
 /**
- * 一次具体的页面访问记录。
- * 每次页面加载完成都会生成一条。
+ * A specific page visit entry.
+ * Generated every time a page is loaded.
  */
 export interface VisitEntry {
-  /** 唯一标识符，格式：vl_<ts36>_<rand> */
+  /** Unique identifier, format: vl_<ts36>_<rand> */
   id: string;
-  /** 关联的 PageRecord ID */
+  /** ID of the associated PageRecord */
   pageRecordId: string;
-  /** 页面 URL（冗余存储，方便按月分片后独立查询） */
+  /** Page URL (redundant storage for easy sharded queries) */
   url: string;
-  /** 网站域名 */
+  /** Website domain */
   domain: string;
-  /** 访问时间（Unix 毫秒时间戳） */
+  /** Visit time (Unix timestamp in milliseconds) */
   visitedAt: number;
 }
 
 /**
- * 一个当前打开的标签页的快照。
- * 纯内存数据，不持久化。
+ * A snapshot of a currently open tab.
+ * In-memory only data, not persisted.
  */
 export interface TabSnapshot {
-  /** Chrome Tab ID（运行时标识，Tab 关闭后失效） */
+  /** Chrome Tab ID (runtime identifier, invalid after tab closes) */
   tabId: number;
-  /** 页面 URL */
+  /** Page URL */
   url: string;
-  /** 页面标题 */
+  /** Page title */
   title: string;
-  /** 网站域名 */
+  /** Website domain */
   domain: string;
-  /** 该 Tab 打开的时间（Unix 毫秒时间戳） */
+  /** Time the tab was opened (Unix timestamp in milliseconds) */
   openedAt: number;
 }
 
 /**
- * 一篇已保存文章的索引元数据。
- * 正文内容不在此结构中——它直接存在本地 Markdown 文件里。
+ * Metadata index of a saved article.
+ * Article content is stored directly in a local Markdown file.
  */
 export interface SavedArticleMeta {
-  /** 唯一标识符，格式：sa_<ts36>_<rand> */
+  /** Unique identifier, format: sa_<ts36>_<rand> */
   id: string;
-  /** 原始页面 URL */
+  /** Original page URL */
   url: string;
-  /** 页面标题（来自 document.title 或 Readability 提取） */
+  /** Page title (from document.title or Readability extraction) */
   title: string;
-  /** 保存时间（Unix 毫秒时间戳） */
+  /** Save time (Unix timestamp in milliseconds) */
   savedAt: number;
-  /** 落盘的本地文件名（相对于保存目录），如 "2026-02-28_some-title.md" */
+  /** Local filename on disk (relative to save root), e.g., "2026-02-28_some-title.md" */
   fileName: string;
 }
 
 /**
- * 用户可配置的偏好选项。
+ * User configurable preferences.
  */
 export interface UserSettings {
-  /** 是否启用自动历史采集，默认 true */
+  /** Whether automatic history recording is enabled, default true */
   historyEnabled: boolean;
-  /** 需要排除的域名列表（不记录这些站点的历史）*/
+  /** List of domains to exclude from history recording */
   historyExcludedDomains: string[];
-  /** 文件保存子目录名（在浏览器下载目录下），默认 "octokit" */
+  /** Subdirectory name for saving files (under browser downloads), default "octokit" */
   saveDirectoryName: string;
 }
 
@@ -110,30 +110,30 @@ export interface PagesResult {
   total: number;
 }
 
-/** Content Script 提取页面后返回的原始数据 */
+/** Raw data returned by Content Script after page extraction */
 export interface ExtractedContent {
-  /** 页面 URL */
+  /** Page URL */
   url: string;
-  /** 文章标题 */
+  /** Article title */
   title: string;
-  /** 文章正文（Markdown 格式） */
+  /** Article body (Markdown format) */
   content: string;
 }
 
 /**
- * 所有跨组件通信的消息类型。
- * 全部通过 chrome.runtime.sendMessage / onMessage 传递。
+ * All message types for cross-component communication.
+ * All passed via browser.runtime.sendMessage / onMessage.
  */
 export type Message =
-  // 文章保存流程
+  // Article saving flow
   | { type: 'SAVE_CURRENT_PAGE'; payload: null }
   | { type: 'SAVE_RESULT'; payload: SaveResult }
   | { type: 'EXTRACT_ARTICLE'; payload: null }
   | { type: 'ARTICLE_EXTRACTED'; payload: ExtractedContent }
-  // 数据查询
+  // Data queries
   | { type: 'GET_PAGES'; payload: GetPagesQuery }
   | { type: 'PAGES_RESULT'; payload: PagesResult }
-  // 设置管理
+  // Settings management
   | { type: 'GET_SETTINGS'; payload: null }
   | { type: 'UPDATE_SETTINGS'; payload: Partial<UserSettings> }
   | { type: 'SETTINGS_RESULT'; payload: UserSettings };

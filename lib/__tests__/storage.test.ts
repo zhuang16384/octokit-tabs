@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe('ChromeStorageAdapter — PageRecord', () => {
-  test('upsertPageRecord: 新 URL 创建记录', async () => {
+  test('upsertPageRecord: creates new record for new URL', async () => {
     const record = await storage.upsertPageRecord(
       'https://example.com', 'Example', 'example.com'
     );
@@ -46,7 +46,7 @@ describe('ChromeStorageAdapter — PageRecord', () => {
     expect(record.lastSeenAt).toBe(record.firstSeenAt);
   });
 
-  test('upsertPageRecord: 已有 URL 更新计数和时间', async () => {
+  test('upsertPageRecord: updates count and title for existing URL', async () => {
     await storage.upsertPageRecord('https://example.com', 'Old Title', 'example.com');
     await new Promise((r) => setTimeout(r, 5));
     const updated = await storage.upsertPageRecord(
@@ -57,7 +57,7 @@ describe('ChromeStorageAdapter — PageRecord', () => {
     expect(updated.lastSeenAt).toBeGreaterThan(updated.firstSeenAt);
   });
 
-  test('getPageRecords: 按 lastSeenAt 倒序', async () => {
+  test('getPageRecords: sorted by lastSeenAt descending', async () => {
     await storage.upsertPageRecord('https://a.com', 'A', 'a.com');
     await new Promise((r) => setTimeout(r, 5));
     await storage.upsertPageRecord('https://b.com', 'B', 'b.com');
@@ -68,7 +68,7 @@ describe('ChromeStorageAdapter — PageRecord', () => {
     expect(result.total).toBe(2);
   });
 
-  test('getPageRecords: domain 过滤', async () => {
+  test('getPageRecords: domain filtering', async () => {
     await storage.upsertPageRecord('https://a.com/1', 'A1', 'a.com');
     await storage.upsertPageRecord('https://b.com/1', 'B1', 'b.com');
 
@@ -79,7 +79,7 @@ describe('ChromeStorageAdapter — PageRecord', () => {
     expect(result.records[0].domain).toBe('a.com');
   });
 
-  test('getPageRecords: query 关键词搜索（匹配 title 或 url）', async () => {
+  test('getPageRecords: query keyword search (matches title or url)', async () => {
     await storage.upsertPageRecord('https://github.com/repo', 'GitHub Repo', 'github.com');
     await storage.upsertPageRecord('https://example.com/page', 'Example Page', 'example.com');
 
@@ -90,7 +90,7 @@ describe('ChromeStorageAdapter — PageRecord', () => {
     expect(result.records[0].title).toBe('GitHub Repo');
   });
 
-  test('getPageRecords: 分页 limit + offset', async () => {
+  test('getPageRecords: pagination with limit + offset', async () => {
     for (let i = 0; i < 5; i++) {
       await storage.upsertPageRecord(`https://site${i}.com`, `Site ${i}`, `site${i}.com`);
     }
@@ -105,7 +105,7 @@ describe('ChromeStorageAdapter — PageRecord', () => {
 });
 
 describe('ChromeStorageAdapter — VisitEntry', () => {
-  test('addVisit: 写入到当月分片', async () => {
+  test('addVisit: writes to the correct monthly shard', async () => {
     const entry = await storage.addVisit({
       pageRecordId: 'pr_test_abc123',
       url: 'https://example.com',
@@ -116,7 +116,7 @@ describe('ChromeStorageAdapter — VisitEntry', () => {
     expect(entry.url).toBe('https://example.com');
   });
 
-  test('getVisits: 返回所有记录', async () => {
+  test('getVisits: returns all records', async () => {
     await storage.addVisit({
       pageRecordId: 'pr_1', url: 'https://a.com',
       domain: 'a.com', visitedAt: Date.now(),
@@ -130,7 +130,7 @@ describe('ChromeStorageAdapter — VisitEntry', () => {
     expect(visits).toHaveLength(2);
   });
 
-  test('getVisits: 按 domain 过滤', async () => {
+  test('getVisits: domain filtering', async () => {
     await storage.addVisit({
       pageRecordId: 'pr_1', url: 'https://a.com',
       domain: 'a.com', visitedAt: Date.now(),
@@ -145,7 +145,7 @@ describe('ChromeStorageAdapter — VisitEntry', () => {
     expect(visits[0].domain).toBe('a.com');
   });
 
-  test('getVisits: 按时间范围过滤', async () => {
+  test('getVisits: time range filtering', async () => {
     const now = Date.now();
     await storage.addVisit({
       pageRecordId: 'pr_1', url: 'https://a.com',
@@ -179,21 +179,21 @@ describe('ChromeStorageAdapter — SavedArticleMeta', () => {
 });
 
 describe('ChromeStorageAdapter — UserSettings', () => {
-  test('getSettings: 无数据时返回默认值', async () => {
+  test('getSettings: returns defaults when no data', async () => {
     const settings = await storage.getSettings();
     expect(settings.historyEnabled).toBe(true);
     expect(settings.historyExcludedDomains).toEqual([]);
     expect(settings.saveDirectoryName).toBe('octokit');
   });
 
-  test('updateSettings: 部分更新', async () => {
+  test('updateSettings: partial update', async () => {
     await storage.updateSettings({ historyEnabled: false });
     const settings = await storage.getSettings();
     expect(settings.historyEnabled).toBe(false);
     expect(settings.saveDirectoryName).toBe('octokit');
   });
 
-  test('updateSettings: 追加排除域名', async () => {
+  test('updateSettings: appending excluded domains', async () => {
     await storage.updateSettings({ historyExcludedDomains: ['x.com'] });
     const s1 = await storage.getSettings();
     expect(s1.historyExcludedDomains).toEqual(['x.com']);
