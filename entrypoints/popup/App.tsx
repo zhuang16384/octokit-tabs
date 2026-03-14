@@ -2,7 +2,8 @@ import { useState, useEffect } from 'preact/hooks';
 import { browser } from 'wxt/browser';
 import { SearchBar } from './components/SearchBar';
 import { HistoryList } from './components/HistoryList';
-import { getPages } from '@/lib/messages';
+import { SaveButton } from './components/SaveButton';
+import { getPageRecords } from '@/lib/messages';
 import type { PageRecord } from '@/lib/types';
 import './style.css';
 
@@ -16,7 +17,7 @@ export default function App() {
   const fetchData = async (searchQuery: string) => {
     setLoading(true);
     try {
-      const result = await getPages({
+      const result = await getPageRecords({
         query: searchQuery,
         limit: 50,
         offset: 0,
@@ -35,7 +36,7 @@ export default function App() {
     fetchData('');
   }, []);
 
-  // Search handling (simple debounce; could be directly triggered as it's a local storage query)
+  // Search handling
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchData(query);
@@ -44,7 +45,6 @@ export default function App() {
   }, [query]);
 
   const handleItemClick = (record: PageRecord) => {
-    // Navigate to history record
     browser.tabs.create({ url: record.url });
   };
 
@@ -52,6 +52,11 @@ export default function App() {
     <div className="flex flex-col h-[520px] w-[380px] bg-white dark:bg-zinc-900 overflow-hidden">
       {/* Header / Search */}
       <SearchBar value={query} onInput={setQuery} />
+
+      {/* Action Bar (New in Phase 2) */}
+      <div className="px-4 py-2 bg-zinc-50 dark:bg-zinc-800/30 border-b border-zinc-100 dark:border-zinc-800">
+        <SaveButton />
+      </div>
 
       {/* Main Content */}
       <div className="flex-grow overflow-y-auto custom-scrollbar">

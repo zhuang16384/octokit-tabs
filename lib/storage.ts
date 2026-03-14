@@ -12,9 +12,9 @@ import { DEFAULT_USER_SETTINGS } from './types';
 // === Storage Adapter Interface ===
 
 /**
- * 存储层抽象接口。
- * 第一版实现: ChromeStorageAdapter (chrome.storage.local)
- * 后续可替换为: HttpStorageAdapter (本地 HTTP 服务)
+ * Storage abstraction interface.
+ * Phase 1/2 implementation: ChromeStorageAdapter (browser.storage.local)
+ * Future implementation: HttpStorageAdapter (Local HTTP service)
  */
 export interface StorageAdapter {
   getPageRecords(query?: GetPagesQuery): Promise<PagesResult>;
@@ -42,8 +42,8 @@ const KEYS = {
 // === Storage Backend Interface (for dependency injection) ===
 
 /**
- * 最小化的 storage.local 接口。
- * 兼容 chrome.storage.local 和 browser.storage.local (WXT)。
+ * Minimal storage.local interface.
+ * Compatible with chrome.storage.local and browser.storage.local (WXT).
  */
 export interface StorageBackend {
   get(keys: string | string[] | null): Promise<Record<string, any>>;
@@ -264,11 +264,8 @@ export function createStorage(backend: StorageBackend): StorageAdapter {
 }
 
 /**
- * 默认存储实例，用于扩展运行时。
- * 在测试环境中，此文件由于访问不到 wxt/browser 可能会报错，
- * 因此测试中应使用 createStorage + 模拟 backend。
+ * Default storage instance for extension runtime.
  */
 export const storage: StorageAdapter = createStorage(
   typeof browser !== 'undefined' ? browser.storage.local : (null as any)
 );
-

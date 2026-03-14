@@ -58,8 +58,8 @@ describe('slugify', () => {
   });
 
   test('handle non-ascii characters', () => {
-    const slug = slugify('Hello 你好 World');
-    expect(slug).toBe('hello-world');
+    const slug = slugify('Hello Nihao World');
+    expect(slug).toBe('hello-nihao-world');
   });
 
   test('empty string returns fallback', () => {

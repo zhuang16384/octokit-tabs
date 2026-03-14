@@ -6,7 +6,9 @@ import type { PageRecord } from '@/lib/types';
 
 // Mock messages module
 vi.mock('@/lib/messages', () => ({
-  getPages: vi.fn(),
+  getPageRecords: vi.fn(),
+  getSettings: vi.fn().mockResolvedValue({ historyEnabled: true, saveDirectoryName: 'octokit' }),
+  saveCurrentPage: vi.fn(),
 }));
 
 describe('App (Popup) Integration', () => {
@@ -15,7 +17,7 @@ describe('App (Popup) Integration', () => {
   ];
 
   beforeEach(() => {
-    vi.mocked(messages.getPages).mockResolvedValue({
+    vi.mocked(messages.getPageRecords).mockResolvedValue({
       records: mockRecords,
       total: 1,
     });
@@ -28,7 +30,7 @@ describe('App (Popup) Integration', () => {
     expect(screen.getByText('Syncing...')).toBeDefined();
     
     await waitFor(() => {
-      expect(messages.getPages).toHaveBeenCalledWith({ query: '', limit: 50, offset: 0 });
+      expect(messages.getPageRecords).toHaveBeenCalledWith({ query: '', limit: 50, offset: 0 });
       expect(screen.getByText('Test')).toBeDefined();
       expect(screen.getByText(/1 Records/i)).toBeDefined();
     });
@@ -42,7 +44,7 @@ describe('App (Popup) Integration', () => {
     
     // Wait for debounce (200ms in App.tsx)
     await waitFor(() => {
-      expect(messages.getPages).toHaveBeenCalledWith({ query: 'searching', limit: 50, offset: 0 });
+      expect(messages.getPageRecords).toHaveBeenCalledWith({ query: 'searching', limit: 50, offset: 0 });
     }, { timeout: 1000 });
   });
 

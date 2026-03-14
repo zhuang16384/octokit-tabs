@@ -1,8 +1,10 @@
-import type { browser } from 'wxt/browser';
+import { browser } from 'wxt/browser';
 import { TabTracker } from './tab-tracker';
-import type { StorageAdapter, StorageBackend } from './storage';
-import { extractDomain } from './url';
-import type { Message, UserSettings } from './types';
+import type { StorageAdapter } from './storage';
+import { extractDomain, generateFileName } from './url';
+import { generateMarkdown } from './markdown';
+import { downloadFile } from './download';
+import type { Message, UserSettings, ExtractedContent, SaveResult } from './types';
 
 /**
  * History Manager.
@@ -91,8 +93,65 @@ export class HistoryManager {
         const updated = await this.storage.updateSettings(message.payload);
         this.refreshSettings(updated);
         return updated;
+      case 'SAVE_CURRENT_PAGE':
+        return await this.handleSaveCurrentPage();
       default:
         return null;
+    }
+  }
+
+  /**
+   * Coordinates the "Save Current Page" flow.
+   * Flow: active tab -> inject content script -> extract -> markdown -> download -> record meta.
+   */
+  private async handleSaveCurrentPage(): Promise<SaveResult> {
+    try {
+      // Step 1: Get active tab
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id || !tab.url) {
+        return { success: false, error: 'No active tab found' };
+      }
+
+      // Step 2: Inject content script
+      // WXT compiles content scripts and stores them in /content-scripts/
+      await (browser.scripting as any).executeScript({
+        target: { tabId: tab.id },
+        files: ['/content-scripts/content.js'],
+      });
+
+      // Step 3: Send extraction message
+      const response = await browser.tabs.sendMessage(tab.id, {
+        type: 'EXTRACT_ARTICLE',
+        payload: null,
+      });
+
+      if (!response || response.type !== 'ARTICLE_EXTRACTED' || !response.payload) {
+        return { success: false, error: 'Failed to extract article content' };
+      }
+
+      const article: ExtractedContent = response.payload;
+
+      // Step 4: Generate Markdown and Filename
+      const markdown = generateMarkdown(article);
+      const fileName = generateFileName(article.title);
+
+      // Step 5: Download
+      const settings = this.settings || (await this.storage.getSettings());
+      const filePath = `${settings.saveDirectoryName}/articles/${fileName}`;
+      await downloadFile(markdown, filePath);
+
+      // Step 6: Record metadata in storage
+      await this.storage.addSavedArticle({
+        url: article.url,
+        title: article.title,
+        savedAt: Date.now(),
+        fileName: fileName,
+      });
+
+      return { success: true, title: article.title, fileName };
+    } catch (error: any) {
+      console.error('[HistoryManager] Save failed:', error);
+      return { success: false, error: error.message || 'Unknown error' };
     }
   }
 
