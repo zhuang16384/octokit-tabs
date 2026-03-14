@@ -63,6 +63,7 @@ export default function App() {
         <HistoryList 
           records={records} 
           loading={loading} 
+          isSearch={!!query.trim()}
           onItemClick={handleItemClick}
         />
       </div>
