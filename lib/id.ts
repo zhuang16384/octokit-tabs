@@ -1,15 +1,14 @@
 /**
- * 生成一个带类型前缀、时间可排序的唯一 ID。
+ * Generates a unique ID with a type prefix and time-sortable timestamp.
+ * Format: `{prefix}_{timestamp_base36}_{random6}`
+ * Example: "pr_m1a2b3c4_x7k2df"
  *
- * 格式: `{prefix}_{timestamp_base36}_{random6}`
- * 示例: "pr_m1a2b3c4_x7k2df"
+ * - prefix: Identifies the entity type (pr = PageRecord, vl = VisitLog, sa = SavedArticle)
+ * - timestamp_base36: Base36 encoding of Date.now() (8-9 chars), ensures time sorting
+ * - random6: 6-character random base36 string to prevent collisions within the same millisecond
  *
- * - prefix: 标识实体类型（pr = PageRecord, vl = VisitLog, sa = SavedArticle）
- * - timestamp_base36: Date.now() 的 base36 编码（8-9 字符），保证时间排序
- * - random6: 6 位随机 base36 字符，防止同毫秒碰撞
- *
- * @param prefix - 实体类型前缀 ("pr" | "vl" | "sa")
- * @returns 格式: "{prefix}_{timestamp_base36}_{random6}"
+ * @param prefix - Entity type prefix ("pr" | "vl" | "sa")
+ * @returns Format: "{prefix}_{timestamp_base36}_{random6}"
  */
 export function generateId(prefix: string): string {
   const ts = Date.now().toString(36);

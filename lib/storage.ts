@@ -71,7 +71,7 @@ class ChromeStorageAdapter implements StorageAdapter {
   }
 
   /**
-   * 获取当月的 VisitEntry 存储键名。
+   * Gets the storage key name for the current month's VisitEntry shard.
    */
   private getVisitShardKey(date?: Date): string {
     const d = date ?? new Date();
@@ -81,19 +81,19 @@ class ChromeStorageAdapter implements StorageAdapter {
   }
 
   /**
-   * 读取分片索引列表。
+   * Reads the list of shard keys.
    */
   private async getVisitShardIndex(): Promise<string[]> {
     return (await this.read<string[]>(KEYS.VISITS_INDEX)) ?? [];
   }
 
   /**
-   * 注册一个新的分片键到索引中。
+   * Registers a new shard key in the index.
    */
   private async registerVisitShard(shardKey: string): Promise<void> {
     const index = await this.getVisitShardIndex();
     if (!index.includes(shardKey)) {
-      index.unshift(shardKey); // 最新的在前
+      index.unshift(shardKey); // Latest first
       await this.write(KEYS.VISITS_INDEX, index);
     }
   }
@@ -103,12 +103,12 @@ class ChromeStorageAdapter implements StorageAdapter {
   async getPageRecords(query?: GetPagesQuery): Promise<PagesResult> {
     let records = (await this.read<PageRecord[]>(KEYS.PAGE_RECORDS)) ?? [];
 
-    // 按 domain 过滤
+    // Filter by domain
     if (query?.domain) {
       records = records.filter((r) => r.domain === query.domain);
     }
 
-    // 按关键词搜索（匹配 title 或 url，大小写不敏感）
+    // Keyword search (match title or url, case-insensitive)
     if (query?.query) {
       const q = query.query.toLowerCase();
       records = records.filter(
@@ -118,12 +118,12 @@ class ChromeStorageAdapter implements StorageAdapter {
       );
     }
 
-    // 排序：按 lastSeenAt 倒序
+    // Sort: by lastSeenAt descending
     records.sort((a, b) => b.lastSeenAt - a.lastSeenAt);
 
     const total = records.length;
 
-    // 分页
+    // Pagination
     const offset = query?.offset ?? 0;
     const limit = query?.limit ?? 50;
     records = records.slice(offset, offset + limit);
@@ -189,13 +189,13 @@ class ChromeStorageAdapter implements StorageAdapter {
     const index = await this.getVisitShardIndex();
     let allVisits: VisitEntry[] = [];
 
-    // 读取所有分片（可以优化为只读取相关月份的分片）
+    // Read all shards (can be optimized to only read relevant month's shards)
     for (const shardKey of index) {
       const shard = (await this.read<VisitEntry[]>(shardKey)) ?? [];
       allVisits = allVisits.concat(shard);
     }
 
-    // 按时间范围过滤
+    // Filter by time range
     if (filter.since != null) {
       allVisits = allVisits.filter((v) => v.visitedAt >= filter.since!);
     }
@@ -203,12 +203,12 @@ class ChromeStorageAdapter implements StorageAdapter {
       allVisits = allVisits.filter((v) => v.visitedAt <= filter.until!);
     }
 
-    // 按 domain 过滤
+    // Filter by domain
     if (filter.domain) {
       allVisits = allVisits.filter((v) => v.domain === filter.domain);
     }
 
-    // 按时间倒序
+    // Sort by time descending
     allVisits.sort((a, b) => b.visitedAt - a.visitedAt);
 
     return allVisits;
@@ -253,13 +253,22 @@ class ChromeStorageAdapter implements StorageAdapter {
 // === Factory ===
 
 /**
- * 创建存储适配器实例。
+ * Creates a storage adapter instance.
  *
- * @param backend - 存储后端（chrome.storage.local / browser.storage.local / mock）
- *                  在扩展运行时中传入 `browser.storage.local`（from 'wxt/browser'）
- *                  在测试中传入 mock backend
+ * @param backend - Storage backend (chrome.storage.local / browser.storage.local / mock)
+ *                  Pass `browser.storage.local` (from 'wxt/browser') in the extension runtime.
+ *                  Pass a mock backend in tests.
  */
 export function createStorage(backend: StorageBackend): StorageAdapter {
   return new ChromeStorageAdapter(backend);
 }
+
+/**
+ * 默认存储实例，用于扩展运行时。
+ * 在测试环境中，此文件由于访问不到 wxt/browser 可能会报错，
+ * 因此测试中应使用 createStorage + 模拟 backend。
+ */
+export const storage: StorageAdapter = createStorage(
+  typeof browser !== 'undefined' ? browser.storage.local : (null as any)
+);
 
