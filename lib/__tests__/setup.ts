@@ -14,7 +14,7 @@ const browserMock = {
     openOptionsPage: vi.fn(),
   },
   tabs: {
-    query: vi.fn(),
+    query: vi.fn().mockResolvedValue([]),
     create: vi.fn(),
     onCreated: { addListener: vi.fn() },
     onUpdated: { addListener: vi.fn() },
@@ -26,11 +26,16 @@ const browserMock = {
       set: vi.fn(),
     },
   },
+  downloads: {
+    download: vi.fn(),
+  },
 };
 
 // Inject mock into global variables
 (globalThis as any).browser = browserMock;
-(globalThis as any).chrome = browserMock; // Compatible with some chrome references
+(globalThis as any).chrome = browserMock;
+(globalThis as any).defineBackground = (fn: any) => fn;
+(globalThis as any).defineContentScript = (fn: any) => fn;
 
 // Set navigator.language to en-US for consistent date formatting in tests
 Object.defineProperty(navigator, 'language', {
