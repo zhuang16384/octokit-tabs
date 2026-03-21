@@ -4,6 +4,7 @@ import type { StorageAdapter } from './storage';
 import { extractDomain, generateFileName } from './url';
 import { generateMarkdown } from './markdown';
 import { downloadFile } from './download';
+import { canInjectContentScript } from './injection';
 import type { Message, UserSettings, ExtractedContent, SaveResult } from './types';
 
 /**
@@ -46,7 +47,10 @@ export class HistoryManager {
     if (protocols.some(p => url.startsWith(p))) return false;
 
     const domain = extractDomain(url);
-    if (this.settings.historyExcludedDomains.includes(domain)) return false;
+    const isExcluded = this.settings.historyExcludedDomains.some(excluded => 
+      domain === excluded || domain.endsWith('.' + excluded)
+    );
+    if (isExcluded) return false;
 
     return true;
   }
@@ -110,6 +114,14 @@ export class HistoryManager {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id || !tab.url) {
         return { success: false, error: 'No active tab found' };
+      }
+
+      // Step 1.5: Verify if we can inject into this page
+      if (!canInjectContentScript(tab.url)) {
+        return { 
+          success: false, 
+          error: 'Content extraction is not supported on this type of page (system, restricted, or extension pages).' 
+        };
       }
 
       // Step 2: Inject content script

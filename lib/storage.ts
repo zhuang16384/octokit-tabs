@@ -62,12 +62,21 @@ class ChromeStorageAdapter implements StorageAdapter {
   // --- Internal helpers ---
 
   private async read<T>(key: string): Promise<T | undefined> {
-    const result = await this.backend.get(key);
-    return result[key] as T | undefined;
+    try {
+      const result = await this.backend.get(key);
+      return result[key] as T | undefined;
+    } catch (err) {
+      console.error(`[StorageAdapter] Failed to read key: ${key}`, err);
+      return undefined;
+    }
   }
 
   private async write(key: string, value: any): Promise<void> {
-    await this.backend.set({ [key]: value });
+    try {
+      await this.backend.set({ [key]: value });
+    } catch (err) {
+      console.error(`[StorageAdapter] Failed to write key: ${key}`, err);
+    }
   }
 
   /**

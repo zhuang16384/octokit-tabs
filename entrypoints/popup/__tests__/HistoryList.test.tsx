@@ -16,8 +16,14 @@ describe('HistoryList Component', () => {
 
   test('shows empty state when no records', () => {
     render(<HistoryList records={[]} loading={false} />);
-    expect(screen.getByText('No history records yet')).toBeDefined();
-    expect(screen.getByText('Start browsing to record your history')).toBeDefined();
+    expect(screen.getByText('No history yet')).toBeDefined();
+    expect(screen.getByText('Pages you visit will appear here automatically')).toBeDefined();
+  });
+
+  test('shows search empty state when no matches', () => {
+    render(<HistoryList records={[]} loading={false} isSearch={true} />);
+    expect(screen.getByText('No results found')).toBeDefined();
+    expect(screen.getByText('Try adjusting your search terms or filters')).toBeDefined();
   });
 
   test('renders correct number of items', () => {
